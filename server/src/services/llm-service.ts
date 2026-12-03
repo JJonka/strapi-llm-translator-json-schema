@@ -285,7 +285,12 @@ const llmService = ({ strapi }: { strapi: Core.Strapi }): LLMServiceType => ({
         batches.map(async (batch) => {
           const translationPayload = prepareTranslationPayload(batch);
           const prompt = buildPrompt(translationPayload, config.targetLanguage);
-          const response = await callLLMProvider(prompt, systemPrompt, userConfig);
+          const response = await callLLMProvider(
+            prompt,
+            systemPrompt,
+            userConfig,
+            translationPayload
+          );
           return await parseLLMResponse(response);
         })
       );
@@ -367,22 +372,74 @@ const buildSystemPrompt = async (userConfig: PluginUserConfig): Promise<string> 
   return `${userConfig?.systemPrompt || DEFAULT_SYSTEM_PROMPT} ${SYSTEM_PROMPT_APPENDIX}`;
 };
 
+const buildJSONSchema = (value: unknown): Record<string, unknown> => {
+  if (Array.isArray(value)) {
+    const itemSchemas = Array.from(
+      new Map(
+        value.map((item) => {
+          const schema = buildJSONSchema(item);
+          return [JSON.stringify(schema), schema];
+        })
+      ).values()
+    );
+
+    return {
+      type: 'array',
+      items:
+        itemSchemas.length === 0
+          ? { type: 'string' }
+          : itemSchemas.length === 1
+            ? itemSchemas[0]
+            : { anyOf: itemSchemas },
+    };
+  }
+
+  if (value !== null && typeof value === 'object') {
+    const entries = Object.entries(value);
+    return {
+      type: 'object',
+      properties: Object.fromEntries(entries.map(([key, item]) => [key, buildJSONSchema(item)])),
+      required: entries.map(([key]) => key),
+      additionalProperties: false,
+    };
+  }
+
+  return { type: value === null ? 'null' : typeof value };
+};
+
 const createLLMRequest = (
   messages: Array<{ role: 'system' | 'user' | 'assistant'; content: string }>,
-  temperature = 0.1
+  temperature = 0.1,
+  schema?: Record<string, unknown>
 ) => {
-  return llmClient.chat.completions.create({
+  const request = {
     model: LLM_MODEL,
     messages,
     temperature,
-    response_format: { type: 'json_object' },
+  };
+
+  if (!schema) {
+    return llmClient.chat.completions.create(request);
+  }
+
+  return llmClient.chat.completions.create({
+    ...request,
+    response_format: {
+      type: 'json_schema',
+      json_schema: {
+        name: 'translation',
+        strict: true,
+        schema,
+      },
+    },
   });
 };
 
 const callLLMProvider = async (
   prompt: string,
   systemPrompt: string,
-  userConfig: PluginUserConfig
+  userConfig: PluginUserConfig,
+  translationPayload: Record<string, any>
 ): Promise<any> => {
   return createLLMRequest(
     [
@@ -395,7 +452,8 @@ const callLLMProvider = async (
         content: prompt,
       },
     ],
-    userConfig?.temperature ?? DEFAULT_LLM_TEMPERATURE
+    userConfig?.temperature ?? DEFAULT_LLM_TEMPERATURE,
+    buildJSONSchema(translationPayload)
   );
 };
 
