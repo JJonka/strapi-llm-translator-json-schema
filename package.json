@@ -65,20 +65,16 @@
   },
   "strapi": {
     "kind": "plugin",
-    "name": "strapi-llm-translator",
+    "name": "strapi-llm-translator-json-schema-json-schema",
     "displayName": "LLM Translator",
-    "description": "AI-Powered Content Translation for Strapi"
+    "description": "AI-Powered Content Translation for Strapi with JSON Schema response type"
   },
   "name": "strapi-llm-translator-json-schema",
-  "description": "AI-Powered Content Translation for Strapi",
+  "description": "AI-Powered Content Translation for Strapi with JSON Schema response type",
   "license": "MIT",
-  "author": "grenzbotin <franziska@vulpis.dev>",
+  "author": "JJonka <joanna.jurasz21@gmail.com>",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/grenzbotin/strapi-llm-translator.git"
-  },
-  "bugs": {
-    "url": "https://github.com/grenzbotin/strapi-llm-translator/issues"
-  },
-  "homepage": "https://github.com/grenzbotin/strapi-llm-translator#readme"
+    "url": "https://github.com/JJonka/strapi-llm-translator-json-schema.git"
+  }
 }
