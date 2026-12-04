@@ -4,6 +4,10 @@
 
 The Strapi LLM Translator plugin enhances your localization workflow by utilising LLMs to translate your content fields with a single click. Compatible with any OpenAI-compatible LLM, it preserves your original formatting while delivering fast, accurate results in seconds.
 
+## About This Fork
+
+This fork uses the `json_schema` response format to request structured translation output. It is intended for API providers that support this format, including Anthropic through its OpenAI-compatible API; it does not call Anthropic's native Messages API directly.
+
 ## 🚀 Key Features
 
 - 🌍 **Multi-field Support** - Translates all text-based fields (string, text, richtext) and JSON/Blocks content, including Strapi 5 structured rich text
