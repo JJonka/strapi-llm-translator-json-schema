@@ -65,7 +65,7 @@
   },
   "strapi": {
     "kind": "plugin",
-    "name": "strapi-llm-translator-json-schema-json-schema",
+    "name": "strapi-llm-translator-json-schema",
     "displayName": "LLM Translator",
     "description": "AI-Powered Content Translation for Strapi with JSON Schema response type"
   },
