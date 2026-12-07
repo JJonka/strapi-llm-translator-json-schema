@@ -12,7 +12,6 @@ import {
 import {
   DEFAULT_LLM_BASE_URL,
   DEFAULT_LLM_MODEL,
-  DEFAULT_LLM_TEMPERATURE,
   DEFAULT_SYSTEM_PROMPT,
   SYSTEM_PROMPT_APPENDIX,
   SYSTEM_PROMPT_FIX,
@@ -285,12 +284,7 @@ const llmService = ({ strapi }: { strapi: Core.Strapi }): LLMServiceType => ({
         batches.map(async (batch) => {
           const translationPayload = prepareTranslationPayload(batch);
           const prompt = buildPrompt(translationPayload, config.targetLanguage);
-          const response = await callLLMProvider(
-            prompt,
-            systemPrompt,
-            userConfig,
-            translationPayload
-          );
+          const response = await callLLMProvider(prompt, systemPrompt, translationPayload);
           return await parseLLMResponse(response);
         })
       );
@@ -360,7 +354,7 @@ const getUserConfig = async (): Promise<PluginUserConfig> => {
   const pluginStore = strapi.store({
     environment: strapi.config.environment,
     type: 'plugin',
-    name: 'strapi-llm-translator',
+    name: 'strapi-llm-translator-json-schema',
   });
 
   const config = (await pluginStore.get({ key: 'configuration' })) as PluginUserConfig;
@@ -409,13 +403,11 @@ const buildJSONSchema = (value: unknown): Record<string, unknown> => {
 
 const createLLMRequest = (
   messages: Array<{ role: 'system' | 'user' | 'assistant'; content: string }>,
-  temperature = 0.1,
   schema?: Record<string, unknown>
 ) => {
   const request = {
     model: LLM_MODEL,
     messages,
-    temperature,
   };
 
   if (!schema) {
@@ -438,7 +430,6 @@ const createLLMRequest = (
 const callLLMProvider = async (
   prompt: string,
   systemPrompt: string,
-  userConfig: PluginUserConfig,
   translationPayload: Record<string, any>
 ): Promise<any> => {
   return createLLMRequest(
@@ -452,7 +443,6 @@ const callLLMProvider = async (
         content: prompt,
       },
     ],
-    userConfig?.temperature ?? DEFAULT_LLM_TEMPERATURE,
     buildJSONSchema(translationPayload)
   );
 };

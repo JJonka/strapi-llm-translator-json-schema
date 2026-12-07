@@ -16,8 +16,6 @@
   "strapi-llm-translator.plugin.page.form.llm_base_url_hint": "Base URL for the LLM API. It needs to be set as an environment variable.",
   "strapi-llm-translator.plugin.page.form.llm_model": "LLM Model",
   "strapi-llm-translator.plugin.page.form.llm_model_hint": "Model that will be used to generate the translations. It needs to be set as an environment variable.",
-  "strapi-llm-translator.plugin.page.form.llm_temperature": "LLM Temperature",
-  "strapi-llm-translator.plugin.page.form.llm_temperature_hint": "A higher value will make the output more random, while a lower value will make it more focused and deterministic.",
   "strapi-llm-translator.plugin.page.form.restore": "Restore to default",
   "strapi-llm-translator.plugin.page.form.save": "Save changes",
   "strapi-llm-translator.plugin.page.form.system_prompt": "System Prompt",
