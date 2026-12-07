@@ -15,7 +15,6 @@ This fork uses the `json_schema` response format to request structured translati
 - 📝 **Format Preservation** - Maintains markdown formatting during translation
 - 🔗 **Smart UUID Handling** - Auto-translates slugs when i18n is enabled with relative fields
 - ⚡ **Auto-fill** - Instantly populates generated translations
-- 🎛️ **Customizable** - Adjust system prompts and temperature for optimal results
 
 ---
 
@@ -45,7 +44,7 @@ This fork uses the `json_schema` response format to request structured translati
 1. Install the plugin in your Strapi project:
 
 ```bash
-npm install strapi-llm-translator
+npm install strapi-llm-translator-json-schema
 ```
 
 2. Configure environment variables:
@@ -83,7 +82,7 @@ After installation, customize the translation behavior through the LLM Translato
 To contribute to the plugin development:
 
 1. Navigate to your Strapi project
-2. Add and link the plugin: `npx yalc add strapi-llm-translator && npx yalc link strapi-llm-translator && npm install`
+2. Add and link the plugin: `npx yalc add strapi-llm-translator-json-schema && npx yalc link strapi-llm-translator-json-schema && npm install`
 3. Start your Strapi project
 4. In a separate terminal, watch the plugin for changes:
    `npm run watch:link`

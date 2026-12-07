@@ -6,7 +6,7 @@ const controllers = ({ strapi }: StrapiContext) => ({
     try {
       const { fields, components, targetLanguage, contentType } = ctx.request.body;
       const result = await strapi
-        .plugin('strapi-llm-translator')
+        .plugin('strapi-llm-translator-json-schema')
         .service('llm-service')
         .generateWithLLM(contentType, fields, components, {
           targetLanguage,
@@ -32,7 +32,7 @@ const controllers = ({ strapi }: StrapiContext) => ({
     const pluginStore = strapi.store({
       environment: strapi.config.environment,
       type: 'plugin',
-      name: 'strapi-llm-translator', // replace with your plugin name
+      name: 'strapi-llm-translator-json-schema', // replace with your plugin name
     });
 
     const config = await pluginStore.get({ key: 'configuration' });
@@ -47,7 +47,7 @@ const controllers = ({ strapi }: StrapiContext) => ({
     const pluginStore = strapi.store({
       environment: strapi.config.environment,
       type: 'plugin',
-      name: 'strapi-llm-translator', // replace with your plugin name
+      name: 'strapi-llm-translator-json-schema', // replace with your plugin name
     });
 
     await pluginStore.set({

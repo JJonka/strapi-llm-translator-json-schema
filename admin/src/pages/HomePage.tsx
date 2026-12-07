@@ -7,7 +7,6 @@ import {
   Typography,
   Textarea,
   TextInput,
-  NumberInput,
 } from '@strapi/design-system';
 import { useIntl } from 'react-intl';
 import { useEffect, useState } from 'react';
@@ -17,26 +16,21 @@ import { getTranslation } from '../utils/getTranslation';
 import { PLUGIN_ID } from '../../src/pluginId';
 import { PluginConfig } from '../../custom';
 import { PluginIcon } from '../../src/components/PluginIcon';
-import {
-  DEFAULT_LLM_TEMPERATURE,
-  DEFAULT_SYSTEM_PROMPT,
-  MAX_LLM_TEMPERATURE,
-  MIN_LLM_TEMPERATURE,
-} from '../utils/constants';
+import { DEFAULT_SYSTEM_PROMPT } from '../utils/constants';
 
 interface FormEvent extends React.FormEvent<HTMLFormElement> {
   preventDefault(): void;
 }
 
 const HomePage = () => {
-  const [config, setConfig] = useState({ systemPrompt: '', temperature: 0.3 });
+  const [config, setConfig] = useState({ systemPrompt: '' });
   const { formatMessage } = useIntl();
   const { get, post } = useFetchClient();
 
   useEffect(() => {
     // Fetch current config
     const fetchData = async () => {
-      const response = await get(`/${PLUGIN_ID}/config`);
+      const response = await get<Partial<PluginConfig>>(`/${PLUGIN_ID}/config`);
       setConfig({ ...config, ...response.data });
     };
     fetchData();
@@ -48,10 +42,9 @@ const HomePage = () => {
   };
 
   const handleRestore = async (): Promise<void> => {
-    setConfig({ systemPrompt: DEFAULT_SYSTEM_PROMPT, temperature: DEFAULT_LLM_TEMPERATURE });
+    setConfig({ systemPrompt: DEFAULT_SYSTEM_PROMPT });
     await post(`/${PLUGIN_ID}/config`, {
       systemPrompt: DEFAULT_SYSTEM_PROMPT,
-      temperature: DEFAULT_LLM_TEMPERATURE,
     });
   };
 
@@ -121,46 +114,6 @@ const HomePage = () => {
               <Field.Hint />
             </Field.Root>
             <Flex gap={4} marginTop={6} flex={1}>
-              <Field.Root
-                id="llm_temperature"
-                hint={formatMessage({
-                  id: getTranslation('plugin.page.form.llm_temperature_hint'),
-                  defaultMessage:
-                    'Temperature setting for the LLM. A higher value will make the output more random, while a lower value will make it more focused and deterministic.',
-                })}
-                flex={1}
-              >
-                <Field.Label>
-                  {formatMessage({
-                    id: getTranslation('plugin.page.form.llm_temperature'),
-                    defaultMessage: 'LLM Temperature',
-                  })}
-                </Field.Label>
-                <NumberInput
-                  id="llm_temperature"
-                  value={config.temperature}
-                  name="llm_temperature"
-                  step={0.1}
-                  min={MIN_LLM_TEMPERATURE}
-                  max={MAX_LLM_TEMPERATURE}
-                  onValueChange={(value: number | undefined) => {
-                    let tempValue = DEFAULT_LLM_TEMPERATURE;
-                    if (value === undefined) {
-                      tempValue = DEFAULT_LLM_TEMPERATURE;
-                    } else if (value < MIN_LLM_TEMPERATURE) {
-                      tempValue = MIN_LLM_TEMPERATURE;
-                    } else if (value > MAX_LLM_TEMPERATURE) {
-                      tempValue = MAX_LLM_TEMPERATURE;
-                    } else {
-                      tempValue = value;
-                    }
-
-                    setConfig({ ...config, temperature: tempValue });
-                  }}
-                />
-                <Field.Error />
-                <Field.Hint />
-              </Field.Root>
               <Field.Root
                 id="llm_model"
                 flex={1}
