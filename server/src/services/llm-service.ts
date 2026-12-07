@@ -60,6 +60,36 @@ const deepMerge = (target: any, source: any): any => {
   return output;
 };
 
+const hasTranslatedString = (source: any, translated: any): boolean => {
+  if (typeof source === 'string') {
+    return typeof translated === 'string' && source !== translated;
+  }
+
+  if (Array.isArray(source)) {
+    return source.some((value, index) => hasTranslatedString(value, translated?.[index]));
+  }
+
+  if (source && typeof source === 'object') {
+    return Object.entries(source).some(([key, value]) =>
+      hasTranslatedString(value, translated?.[key])
+    );
+  }
+
+  return false;
+};
+
+const getLanguageName = (targetLanguage: string): string => {
+  try {
+    return new Intl.DisplayNames(['en'], { type: 'language' }).of(targetLanguage) ?? targetLanguage;
+  } catch (error) {
+    if (error instanceof RangeError) {
+      return targetLanguage;
+    }
+
+    throw error;
+  }
+};
+
 const extractTranslatableFields = (
   contentType: Record<string, any>,
   fields: Record<string, any>,
@@ -294,6 +324,22 @@ const llmService = ({ strapi }: { strapi: Core.Strapi }): LLMServiceType => ({
         return deepMerge(acc, curr);
       }, {});
 
+      const hasAnyTranslatedText = translatableFields.some((field) => {
+        let translatedValue = translatedData;
+        for (const part of field.path) {
+          translatedValue = translatedValue?.[part];
+          if (translatedValue === undefined) break;
+        }
+
+        return hasTranslatedString(field.value, translatedValue);
+      });
+
+      if (translatableFields.length > 0 && !hasAnyTranslatedText) {
+        throw new Error(
+          'The translation provider returned the original text without translating it.'
+        );
+      }
+
       // Merge original content payload with translation
       const mergedContent = mergeTranslatedContent(fields, translatedData, translatableFields);
 
@@ -332,11 +378,13 @@ const llmService = ({ strapi }: { strapi: Core.Strapi }): LLMServiceType => ({
 });
 
 const buildPrompt = (fields: Record<string, any>, targetLanguage: string): string => {
-  return `You are translating content from a CMS. Please translate the following JSON data to ${targetLanguage}.
+  const languageName = getLanguageName(targetLanguage);
+
+  return `You are translating content from a CMS. Translate every translatable text value in the following JSON data into ${languageName} (locale: ${targetLanguage}).
 
 IMPORTANT RULES:
 1. Preserve all JSON structure and keys exactly as provided
-2. Only translate string values
+2. Translate string values
 3. Maintain any markdown formatting within the text
 4. Keep HTML tags intact if present
 5. Preserve any special characters or placeholders

@@ -1,7 +1,7 @@
 // Translator Prompts
 export const DEFAULT_SYSTEM_PROMPT =
   'You are a professional translator. Your task is to translate the provided content accurately while preserving the original meaning and tone.';
-export const SYSTEM_PROMPT_APPENDIX = `The user asks you to translate the text to a specific language, the language is provided via short code like "en", "fr", "de", etc.`;
+export const SYSTEM_PROMPT_APPENDIX = `The user asks you to translate the text to a specific language, the language is provided via language name and  short code like "en", "hu", "de", "lt", "lv", "ro-MD", "sk" etc.`;
 
 // Default LLM Settings
 export const DEFAULT_LLM_TEMPERATURE = 0.3;
