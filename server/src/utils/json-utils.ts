@@ -4,13 +4,11 @@ export const cleanJSONString = (content: string): string => {
     .replace(/^```\s*\n/, '')
     .replace(/\n\s*```$/, '')
     .replace(/\u200B/g, '')
-    .replace(/[\u2018\u2019]/g, "'")
-    .replace(/[\u201C\u201D]/g, '"')
     .trim();
 };
 
 export const balanceJSONBraces = (content: string): string => {
-   let openBraces = 0;
+  let openBraces = 0;
   let closeBraces = 0;
   let inString = false;
 

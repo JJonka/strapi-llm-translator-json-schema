@@ -38,6 +38,7 @@ const llmClient = process.env.STRAPI_ADMIN_LLM_TRANSLATOR_AZURE_API_VERSION
 const LLM_MODEL = process.env.STRAPI_ADMIN_LLM_TRANSLATOR_LLM_MODEL ?? DEFAULT_LLM_MODEL;
 
 const BATCH_SIZE = 10; // TODO
+const MAX_TRANSLATION_ATTEMPTS = 2;
 
 // helper to merge batches safely
 const deepMerge = (target: any, source: any): any => {
@@ -76,6 +77,26 @@ const hasTranslatedString = (source: any, translated: any): boolean => {
   }
 
   return false;
+};
+
+const getValueAtPath = (data: Record<string, any>, path: string[]): any => {
+  let value = data;
+  for (const part of path) {
+    value = value?.[part];
+    if (value === undefined) break;
+  }
+  return value;
+};
+
+const isFieldTranslated = (
+  field: TranslatableField,
+  translatedData: Record<string, any>
+): boolean => {
+  if (typeof field.value === 'string' && field.value.trim() === '') {
+    return true;
+  }
+
+  return hasTranslatedString(field.value, getValueAtPath(translatedData, field.path));
 };
 
 const getLanguageName = (targetLanguage: string): string => {
@@ -312,10 +333,30 @@ const llmService = ({ strapi }: { strapi: Core.Strapi }): LLMServiceType => ({
       // Process all batches parallel
       const translatedResults = await Promise.all(
         batches.map(async (batch) => {
-          const translationPayload = prepareTranslationPayload(batch);
-          const prompt = buildPrompt(translationPayload, config.targetLanguage);
-          const response = await callLLMProvider(prompt, systemPrompt, translationPayload);
-          return await parseLLMResponse(response);
+          let pendingFields = batch;
+          let translatedData: Record<string, any> = {};
+
+          for (
+            let attempt = 0;
+            attempt < MAX_TRANSLATION_ATTEMPTS && pendingFields.length > 0;
+            attempt += 1
+          ) {
+            const translationPayload = prepareTranslationPayload(pendingFields);
+            const prompt = buildPrompt(translationPayload, config.targetLanguage, attempt > 0);
+            const response = await callLLMProvider(prompt, systemPrompt, translationPayload);
+            translatedData = deepMerge(translatedData, await parseLLMResponse(response));
+            pendingFields = pendingFields.filter(
+              (field) => !isFieldTranslated(field, translatedData)
+            );
+          }
+
+          if (pendingFields.length > 0) {
+            throw new Error(
+              `The translation provider did not translate every requested field after ${MAX_TRANSLATION_ATTEMPTS} attempts.`
+            );
+          }
+
+          return translatedData;
         })
       );
 
@@ -377,14 +418,18 @@ const llmService = ({ strapi }: { strapi: Core.Strapi }): LLMServiceType => ({
   },
 });
 
-const buildPrompt = (fields: Record<string, any>, targetLanguage: string): string => {
+const buildPrompt = (
+  fields: Record<string, any>,
+  targetLanguage: string,
+  isRetry = false
+): string => {
   const languageName = getLanguageName(targetLanguage);
 
   return `You are translating content from a CMS. Translate every translatable text value in the following JSON data into ${languageName} (locale: ${targetLanguage}).
 
 IMPORTANT RULES:
 1. Preserve all JSON structure and keys exactly as provided
-2. Translate string values
+2. Translate every non-empty string value, including titles and nested component fields; do not leave translatable values unchanged
 3. Maintain any markdown formatting within the text
 4. Keep HTML tags intact if present
 5. Preserve any special characters or placeholders
@@ -392,6 +437,7 @@ IMPORTANT RULES:
 7. Ensure the JSON is valid and well-formed. Keep arrays and nested objects intact
 8. Do not add any explanations or comments
 9. Ensure professional and culturally appropriate translations
+${isRetry ? '10. This is a retry for an incomplete translation; ensure every non-empty string value is translated.' : ''}
 
 SOURCE JSON:
 ${JSON.stringify(fields, null, 2)}`;
