@@ -2,11 +2,20 @@
 
 #### AI-Powered Content Translation for Strapi
 
-The Strapi LLM Translator plugin enhances your localization workflow by utilising LLMs to translate your content fields with a single click. Compatible with any OpenAI-compatible LLM, it preserves your original formatting while delivering fast, accurate results in seconds.
-
 ## About This Fork
 
-This fork uses the `json_schema` response format to request structured translation output. It is intended for API providers that support this format, including Anthropic through its OpenAI-compatible API; it does not call Anthropic's native Messages API directly.
+The original plugin's `json_object` response format was not accepted by Anthropic's OpenAI-compatible endpoint. This fork switches to `json_schema` and includes a few related changes:
+
+- Builds a strict JSON Schema from the content being translated to preserve its structure and keys.
+- Omits the `temperature` parameter, which Anthropic's endpoint does not support.
+- Converts the target locale code into a language name for the translation prompt.
+- Retries when the response leaves translatable fields untranslated (up to two attempts total) and reports an error if any remain untranslated.
+
+Anthropic is supported through its OpenAI-compatible API endpoint; this fork does not call Anthropic's native Messages API directly.
+
+The rest of this README is based on the original plugin's documentation, with fork-specific details updated where noted.
+
+The Strapi LLM Translator plugin enhances your localization workflow by utilising LLMs to translate your content fields with a single click. Compatible with any OpenAI-compatible LLM, it preserves your original formatting while delivering fast, accurate results in seconds.
 
 ## 🚀 Key Features
 
@@ -24,12 +33,9 @@ This fork uses the `json_schema` response format to request structured translati
 
 ## ✅ Tested With
 
-- **Strapi**: v5.12.x, v5.15.x
+- **Strapi**: v5.46.0
 - **LLM Providers**:
-  - OpenAI: `gpt-4o`
-  - Azure OpenAI: `gpt-4.1`
-  - Groq: `meta-llama/llama-4-scout-17b-16e-instruct`
-  - Local: `Ollama`, e.g. `phi4-mini`
+  - Anthropic (OpenAI-compatible endpoint): `claude-haiku-5-5`
 
 ## 🛠️ Installation & Setup
 
@@ -95,7 +101,11 @@ Thanks goes to these wonderful people:
 - [asiegrist](https://github.com/asiegrist) (Azure OpenAI Support)
 - [DrTimmi](https://github.com/DrTimmi) (Support for nested components, dynamic zones, rich-text fields, and robust JSON parsing)
 
-## Author
+## Fork Maintainer
+
+- [JJonka](https://github.com/JJonka) (JSON Schema response support and related Anthropic compatibility, locale-name resolution, and retries for incomplete translations)
+
+## Original Author
 
 - [grenzbotin](https://github.com/grenzbotin) – [vulpis.dev](https://vulpis.dev)
 
